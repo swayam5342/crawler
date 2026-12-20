@@ -38,6 +38,11 @@ jobs:
       - id: pages
         uses: actions/configure-pages@v5
 
+      # Pages reports http:// while HTTPS isn't enforced on the custom domain,
+      # but the site is served over https, so canonical, robots and sitemap use https.
+      - name: Use https for the site URL
+        run: echo "SITE_URL=$(echo '${{ steps.pages.outputs.base_url }}' | sed 's|^http://|https://|')" >> "$GITHUB_ENV"
+
       - run: npm ci --no-audit --no-fund
 
       - name: Build static site
@@ -45,7 +50,7 @@ jobs:
         env:
           STATIC_EXPORT: "1"
           NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
-          NEXT_PUBLIC_SITE_URL: ${{ steps.pages.outputs.base_url }}
+          NEXT_PUBLIC_SITE_URL: ${{ env.SITE_URL }}
           NEXT_TELEMETRY_DISABLED: "1"
 
       - uses: actions/upload-pages-artifact@v3
