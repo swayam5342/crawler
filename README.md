@@ -78,13 +78,16 @@ Every limit above is a default in [`configs/config.yaml`](configs/config.yaml) a
 
 ### Option A: Docker Compose (Recommended)
 
-**1. Clone and start everything**
+**1. Clone, set an API token and start everything**
 
 ```bash
 git clone https://github.com/swayam5342/crawler.git
 cd crawler
-docker compose up --build
+echo "CRAWLER_API_TOKEN=$(openssl rand -hex 32)" > .env
+docker compose up
 ```
+
+This pulls `ghcr.io/swayam5342/crawler` and `ghcr.io/swayam5342/crawler-web` (amd64 and arm64). Use `docker compose up --build` to build them from source instead.
 
 This starts Postgres (with a health check gating crawler startup), the crawler using [`configs/config.yaml`](configs/config.yaml), and the dashboard.
 
@@ -97,13 +100,16 @@ Go to <http://localhost:8067> and add a URL to start crawling.
 > API, metrics and health server (`crawler:9090`) stay on the internal compose network. Crawled data and
 > blobs persist in the `postgres_data` and `crawler_data` volumes.
 
-**3. Set an API token (strongly recommended)**
+**3. Set a dashboard password before exposing it**
 
 > [!IMPORTANT]
-> The control API can reset state and delete stored pages. Compose shares a default token,
-> `change-me-local-token`, between the crawler and the dashboard. Set your own with `CRAWLER_API_TOKEN`
-> (in your shell or a `.env` file) before exposing anything beyond your machine, and set
-> `DASHBOARD_PASSWORD` to require a login on the dashboard.
+> The control API can reset state and delete stored pages, so Compose will not start without
+> `CRAWLER_API_TOKEN`. The dashboard holds that token, so set `DASHBOARD_PASSWORD` to require a login
+> before exposing it beyond your machine.
+
+> [!NOTE]
+> The crawler runs as a non-root user. If your `crawler_data` volume was made by an older version, hand it over once:
+> `docker compose run --rm --user root --entrypoint chown crawler -R app:app /app/data`
 
 > [!TIP]
 > If the build stops with `additional privileges requested: pass "--allow=fs.read=..."` (Compose's bake
